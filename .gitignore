@@ -1,0 +1,31 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.backup
+.terraform.lock.hcl
+*.tfvars
+*.tfvars.json
+
+# Environment variables
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+.env
+
+# Docker
+.docker/
+docker-compose.override.yml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Hackathon specific
+fase1/terraform/modules/scaleway/*.zip
+fase1/terraform/modules/scaleway/agent_package_v3.zip
+fase1/terraform/modules/scaleway/agent_package_v4.zip

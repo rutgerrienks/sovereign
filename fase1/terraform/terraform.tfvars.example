@@ -1,0 +1,24 @@
+# Required: Target cloud provider (scaleway, ovh, nebul, stackit, leafcloud, glbnxt)
+deployment_target = "scaleway"
+
+# --- Gemini API Configuration (Required for all targets) ---
+gemini_api_key = "your-google-gemini-api-key"
+
+# --- Scaleway Configuration ---
+# Required if deployment_target is "scaleway"
+scw_project_id = "your-scaleway-project-id"
+scw_region     = "fr-par"
+
+# --- OVHcloud Configuration ---
+# Required if deployment_target is "ovh"
+# Note: Most OVH credentials are set via environment variables (OpenRC)
+# ovh_project_id = "your-ovh-project-id"
+# ovh_region     = "GRA"
+
+# --- STACKIT Configuration ---
+# Required if deployment_target is "stackit"
+# stackit_project_id = "your-stackit-project-id"
+
+# --- Leafcloud / NEBUL / GLBNXT ---
+# These usually rely on OpenStack environment variables
+# project_id = "..."

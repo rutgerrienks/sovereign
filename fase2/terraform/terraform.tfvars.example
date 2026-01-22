@@ -1,0 +1,24 @@
+# Required: Target cloud provider (scaleway, ovh, nebul, stackit, leafcloud, glbnxt)
+#deployment_target = "scaleway"
+
+# --- Scaleway Configuration ---
+# Required if deployment_target is "scaleway"
+#scw_project_id = "your-scaleway-project-id"
+#scw_region     = "fr-par"
+
+# --- Container Image ---
+# The image you built in Phase 2 Step 1.
+# Note: For Scaleway, Terraform will help you generate the Registry URL.
+# For others, fill in your full registry image URL.
+#container_image = "your-registry-url/sovereign-scanner:latest"
+
+# --- OVHcloud Configuration ---
+# Required if deployment_target is "ovh"
+# ovh_project_id = "your-ovh-project-id"
+
+# --- STACKIT Configuration ---
+# Required if deployment_target is "stackit"
+# stackit_project_id = "your-stackit-project-id"
+
+# --- Leafcloud / NEBUL / GLBNXT ---
+# These usually rely on OpenStack environment variables
