@@ -81,8 +81,8 @@ Depending on your assigned target, you will need to set up an account and retrie
 
 1.  **Clone the repository**:
     ```bash
-    git clone https://github.com/rutgerrienks/SovereignityHackathon.git
-    cd SovereignityHackathon
+    git clone https://github.com/rutgerrienks/Sovereign.git
+    cd Sovereign
     ```
 2.  **Create your configuration**:
     Create a `terraform.tfvars` file in `fase1/terraform/` (and later in `fase2/terraform/`):

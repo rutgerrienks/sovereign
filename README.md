@@ -2,6 +2,11 @@
 
 Welcome to the Sovereignity Hackathon! This repository guides you through deploying AI models on various European cloud providers, ensuring digital sovereignty.
 
+In this project, we work in two phases to achieve full digital sovereignty step-by-step:
+
+1.  **Phase 1: Serverless LLM Agent**: We deploy a function on a serverless environment that serves a website. This function makes a call to an LLM (such as Google Gemini) outside the cloud. This gives us the flexibility of serverless infrastructure while using a powerful external model.
+2.  **Phase 2: Fully Sovereign AI**: We take it a step further by deploying a container on the cloud provider. This container runs a local Huggingface LLM that we interact with directly from the website. This way, we not only have sovereign infrastructure but also run the models locally within our own environment.
+
 ## 🚀 Getting Started
 
 To ensure a smooth experience, please follow our step-by-step preparation guide first.
@@ -142,5 +147,8 @@ terraform destroy
 ## 🙏 Thank You!
 
 Thank you for participating in the Sovereignity Hackathon! By building on European infrastructure, you are helping to create a more transparent, independent, and secure digital future. 
+
+For more information feel free to reach out!
+Rutger
 
 **Happy Hacking!** 🚀

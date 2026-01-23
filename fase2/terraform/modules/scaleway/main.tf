@@ -84,8 +84,8 @@ resource "scaleway_container" "main" {
   registry_image = "${scaleway_registry_namespace.main.endpoint}/sovereign-scanner:latest"
   port           = 8080
   privacy        = "public"
-  cpu_limit      = 1000
-  memory_limit   = 2048
+  cpu_limit      = 500
+  memory_limit   = 1024
   timeout        = 300 # Verhoogd naar 5 minuten voor zware AI modellen
 
   # Wait for the image to be pushed
