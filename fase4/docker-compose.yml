@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  # Phase 4: Backend service for BIO Scan
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8001:8001"
+    environment:
+      - LLM_API_URL=http://sovereign-ai:8080/generate # Assuming sovereign-ai is accessible
+      # GEMINI_API_KEY can be added here if needed, or via .env
+    networks:
+      - sovereign-network
+    restart: unless-stopped
+
+  # Phase 4: n8n Workflow Orchestrator
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_HOST=localhost
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - NODE_ENV=production
+      - WEBHOOK_URL=http://localhost:5678/
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks:
+      - sovereign-network
+    restart: always
+
+networks:
+  sovereign-network:
+    external: true
+
+volumes:
+  n8n_data:

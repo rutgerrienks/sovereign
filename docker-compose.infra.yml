@@ -1,0 +1,35 @@
+version: '3.8'
+
+services:
+  # Phase 2: Sovereign AI Engine (Shared Infra)
+  sovereign-ai:
+    build:
+      context: ./fase2
+      dockerfile: Dockerfile
+    ports:
+      - "8083:8080"
+    volumes:
+      - hf_cache:/tmp/huggingface
+    environment:
+      - PORT=8080
+    networks:
+      - sovereign-network
+
+  # Phase 3: Vector Database (Shared Infra)
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    networks:
+      - sovereign-network
+
+networks:
+  sovereign-network:
+    name: sovereign-network
+    driver: bridge
+
+volumes:
+  hf_cache:
+  qdrant_data:

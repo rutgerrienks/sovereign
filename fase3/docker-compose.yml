@@ -1,0 +1,31 @@
+version: '3.8'
+
+services:
+  # Phase 3 Backend (RAG Regisseur)
+  fase3-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - QDRANT_HOST=qdrant
+      - LLM_API_URL=http://sovereign-ai:8080/generate
+    networks:
+      - sovereign-network
+
+  # Phase 3 Frontend (RAG Chat)
+  fase3-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "8501:8501"
+    environment:
+      - BACKEND_URL=http://fase3-backend:8000
+    networks:
+      - sovereign-network
+
+networks:
+  sovereign-network:
+    external: true

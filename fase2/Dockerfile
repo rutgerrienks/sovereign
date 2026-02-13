@@ -1,19 +1,25 @@
-FROM python:3.9-slim
+FROM python:3.10-slim
 
 WORKDIR /app
 
-# Install only essential dependencies
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy the script
-COPY download_and_infer.py .
+# Pre-download models during build phase
+# This "bakes" the models into the image, saving RAM and startup time
+RUN python -c "from transformers import pipeline; \
+    pipeline('text-generation', model='Qwen/Qwen2.5-0.5B-Instruct'); \
+    pipeline('feature-extraction', model='sentence-transformers/all-MiniLM-L6-v2')"
 
-# Environment variables to optimize for size and speed
-ENV PYTHONUNBUFFERED=1
-ENV TRANSFORMERS_CACHE=/tmp/huggingface
+# Copy the unified service
+COPY unified_service.py .
 
-# Port 8080 is standard for many cloud providers
 EXPOSE 8080
 
-CMD ["python", "download_and_infer.py"]
+# Use Gunicorn for production
+CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "1", "--threads", "4", "--timeout", "0", "unified_service:app"]

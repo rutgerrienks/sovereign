@@ -2,3 +2,6 @@ transformers
 torch
 flask
 pytz
+gunicorn
+numpy
+# google-generativeai removed for sovereignty

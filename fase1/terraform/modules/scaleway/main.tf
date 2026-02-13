@@ -4,67 +4,72 @@ terraform {
       source  = "scaleway/scaleway"
       version = "~> 2.0"
     }
-    archive = {
-      source  = "hashicorp/archive"
-      version = "~> 2.0"
-    }
   }
 }
 
 variable "scw_project_id" { type = string }
 variable "gemini_api_key" { type = string }
 
-resource "scaleway_function_namespace" "main" {
-  name        = "agent-namespace"
-  description = "Namespace for LLM Agent"
+resource "random_id" "suffix" {
+  byte_length = 4
 }
 
-data "archive_file" "agent_zip" {
-  type        = "zip"
-  output_path = "${path.module}/agent_package_v4.zip"
-
-  source {
-    content  = file("${path.root}/../agent.py")
-    filename = "agent.py"
-  }
-
-  source {
-    content  = file("${path.root}/../requirements.txt")
-    filename = "requirements.txt"
-  }
+resource "scaleway_container_namespace" "fase1" {
+  name        = "fase1-agent-${random_id.suffix.hex}"
+  description = "Namespace for Phase 1 Gemini Agent"
 }
 
-resource "scaleway_function" "main" {
-  name                  = "lightweight-agent"
-  namespace_id          = scaleway_function_namespace.main.id
-  runtime               = "python310"
-  handler               = "agent.get_llm_response"
-  privacy               = "public"
-  min_scale             = 1
-  max_scale             = 1
-  memory_limit          = 512
-  timeout               = 30
-  zip_file              = data.archive_file.agent_zip.output_path
-  zip_hash              = data.archive_file.agent_zip.output_base64sha256
-  
-  environment_variables = {
-    GEMINI_API_KEY = var.gemini_api_key
-  }
+resource "scaleway_registry_namespace" "fase1" {
+  name        = "reg-fase1-${random_id.suffix.hex}"
+  description = "Registry for Phase 1 images"
+  is_public   = false
 }
 
-# This is a trick: use a null_resource to trigger feedback about the deployment
-resource "null_resource" "force_deploy" {
+resource "null_resource" "docker_push" {
   triggers = {
-    zip_hash = data.archive_file.agent_zip.output_base64sha256
+    script_hash = filemd5("${path.root}/../agent.py")
+    docker_hash = filemd5("${path.root}/../Dockerfile")
+    api_key     = var.gemini_api_key
   }
 
   provisioner "local-exec" {
-    command = "echo Deployment triggered for function ${scaleway_function.main.id}. Please check the console if status is not 'ready' within 1 minute."
+    command = <<EOT
+      $secret = ""
+      if ($env:SCW_SECRET_KEY) { $secret = $env:SCW_SECRET_KEY }
+      elseif (Test-Path "${path.root}/../../.env") {
+          $line = (Get-Content "${path.root}/../../.env" | Select-String "SCW_SECRET_KEY=")
+          if ($line) { $secret = $line.ToString().Split("=", 2)[1].Trim().Trim('"').Trim("'") }
+      }
+      if (-not $secret) { throw "SCW_SECRET_KEY not found!" }
+
+      docker login rg.fr-par.scw.cloud -u nologin -p $secret
+      docker build -t ${scaleway_registry_namespace.fase1.endpoint}/fase1-agent:latest ${path.root}/..
+      docker push ${scaleway_registry_namespace.fase1.endpoint}/fase1-agent:latest
+    EOT
+    interpreter = ["powershell", "-Command"]
   }
 
-  depends_on = [scaleway_function.main]
+  depends_on = [scaleway_registry_namespace.fase1]
 }
 
-output "function_url" {
-  value = scaleway_function.main.domain_name
+resource "scaleway_container" "agent" {
+  name           = "fase1-agent"
+  namespace_id   = scaleway_container_namespace.fase1.id
+  registry_image = "${scaleway_registry_namespace.fase1.endpoint}/fase1-agent:latest"
+  deploy         = true
+  port           = 8080
+  privacy        = "public"
+  cpu_limit      = 500
+  memory_limit   = 1024
+  timeout        = 60
+
+  environment_variables = {
+    GEMINI_API_KEY = var.gemini_api_key
+  }
+
+  depends_on = [null_resource.docker_push]
+}
+
+output "agent_url" {
+  value = scaleway_container.agent.domain_name
 }

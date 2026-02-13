@@ -1,0 +1,3 @@
+scw_project_id = "your-scaleway-project-id"
+gemini_api_key = "your-gemini-api-key"
+deployment_target = "scaleway"

@@ -1,0 +1,16 @@
+deployment_target = "ovh"
+container_image   = "your-registry/sovereign-rag:latest"
+instance_type     = "d2-8"
+
+# Scaleway
+scw_project_id = "your-project-id"
+
+# Hetzner
+hcloud_token = "your-hcloud-token"
+
+# OpenStack (OVH, OTC)
+os_auth_url    = "https://auth.cloud.ovh.net/v3/"
+os_region      = "GRA"
+os_tenant_name = "your-tenant-name"
+os_user_name   = "your-user-name"
+os_password    = "your-password"

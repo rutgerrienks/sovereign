@@ -1,4 +1,4 @@
-# Preparation Guide: Sovereignity Hackathon
+# Preparation Guide: Sovereignty Hackathon
 
 This guide will walk you through setting up everything you need for the hackathon. We'll cover tools, API keys, and cloud provider accounts.
 
@@ -22,7 +22,7 @@ Docker is used to package and run local AI models in containers.
 *   **Verify**: Run `docker version` in your terminal. You should see both "Client" and "Server" information. If you only see "Client" and an error, the engine is still not running.
 
 ### Python 3
-Python is used for the Serverless agents.
+Python is used for the Serverless agents and automation scripts.
 *   **Download**: [Python.org](https://www.python.org/downloads/)
 *   **Installation**: Make sure to check the box "Add Python to PATH" during installation.
 
@@ -30,7 +30,7 @@ Python is used for the Serverless agents.
 
 ## 2. AI API Key: Google Gemini
 
-We use Google Gemini for the lightweight serverless agent.
+We use Google Gemini for the lightweight serverless agent (Phase 1).
 
 1.  **Get your Key**: Go to [Google AI Studio](https://aistudio.google.com/).
 2.  Log in with your Google account.
@@ -55,25 +55,13 @@ Depending on your assigned target, you will need to set up an account and retrie
 1.  **Sign up**: [Console Scaleway](https://console.scaleway.com/register).
 2.  **Project**: Note the default Project ID or create a new one in the dashboard.
 3.  **API Keys**: Go to **IAM** -> **API Keys**. Generate a new key. Save the **Access Key** and **Secret Key**.
+4.  **Organization ID**: Also found in your profile or IAM dashboard.
 
-### STACKIT
-1.  **Sign up**: [STACKIT Portal](https://portal.stackit.cloud/).
-2.  **Project**: Create a project in the portal.
-3.  **Service Account**: Create a Service Account, assign it 'Owner' or 'Editor' permissions, and generate a key (JSON or environment variables).
-
-### OVHcloud
-1.  **Sign up**: [OVHcloud Control Panel](https://www.ovh.com/manager/).
+### STACKIT / OVHcloud / Leafcloud (OpenStack Based)
+1.  **Sign up** on the respective portal.
 2.  **Public Cloud Project**: Create a "Public Cloud" project.
-3.  **OpenStack Users**: Go to **Public Cloud** -> **Users & Roles**. Create a user and download the OpenStack RC file for credentials.
-
-### Leafcloud
-1.  **Sign up**: [Leafcloud Console](https://console.leaf.cloud/).
-2.  **Credentials**: Leafcloud uses OpenStack. Go to **API Access** to download your OpenStack RC file or view credential details.
-
-### NEBUL / GLBNXT
-*Instructions for these providers usually involve receiving a specific login to their OpenStack-based or proprietary portals.*
-1.  Access the portal provided by the organizers.
-2.  Generate/retrieve API credentials (usually OpenStack compatible).
+3.  **OpenStack User**: Go to **Users & Roles** or **API Access**. Create a user and download the **OpenStack RC file** (usually `openrc.sh`). This file contains essential environment variables like `OS_AUTH_URL`, `OS_USERNAME`, and `OS_PASSWORD`.
+4.  **SSH Keys**: Generate a public/private key pair (`ssh-keygen -t rsa -b 4096`) and upload the **public key** (.pub) to your cloud provider's dashboard. You'll need this to access VMs in Phase 2.
 
 ---
 
@@ -84,14 +72,12 @@ Depending on your assigned target, you will need to set up an account and retrie
     git clone https://github.com/rutgerrienks/Sovereign.git
     cd Sovereign
     ```
-2.  **Create your configuration**:
-    Create a `terraform.tfvars` file in `fase1/terraform/` (and later in `fase2/terraform/`):
-    ```hcl
-    deployment_target = "scaleway" # or "stackit", "ovh", etc.
-    scw_project_id    = "your-scw-project-id"
-    gemini_api_key    = "your-gemini-key"
-    # Add other provider-specific variables as needed
+2.  **Synchronize Environment Variables**:
+    We use a central `.env` file for all phases. After filling in your `.env`:
+    ```bash
+    python sync_vars.py
     ```
+    This script automatically updates the `terraform.tfvars` files in all phase folders with the values from your `.env`.
 
 3.  **Authenticate in your Terminal**:
     Terraform needs to "log in" to your cloud. Set your secrets as environment variables:
@@ -101,4 +87,8 @@ Depending on your assigned target, you will need to set up an account and retrie
         export SCW_SECRET_KEY="your-secret"
         ```
     *   **OpenStack Based (OVH/Leafcloud/Nebul)**:
-        Source your downloaded RC file: `source openrc.sh`
+        On Linux/macOS: `source openrc.sh`
+        On Windows (PowerShell): You'll need to manually set the `$env:OS_...` variables listed in the RC file.
+
+---
+

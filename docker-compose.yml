@@ -1,0 +1,11 @@
+# Sovereign AI - Modular Docker Compose
+# Use the separate files to avoid full system rebuilds.
+
+# 1. Start Shared Infrastructure (LLM + DB):
+#    docker compose -f docker-compose.infra.yml up -d
+
+# 2. Work on Phase 3 (RAG):
+#    cd fase3 && docker compose up -d
+
+# 3. Work on Phase 4 (Compliance):
+#    cd fase4 && docker compose up -d

@@ -15,62 +15,42 @@ resource "random_id" "suffix" {
 }
 
 resource "scaleway_container_namespace" "main" {
-  name        = "sovereign-scanner-${random_id.suffix.hex}"
-  description = "Namespace for sovereign scanner containers"
+  name        = "fase2-llm-${random_id.suffix.hex}"
+  description = "Namespace for Phase 2 LLM"
 }
 
-# Note: We use the container namespace itself to host the image if possible, 
-# but Scaleway requires a separate Registry Namespace for Docker images.
 resource "scaleway_registry_namespace" "main" {
-  name        = "registry-${random_id.suffix.hex}"
-  description = "Registry for sovereign scanner images"
+  name        = "reg-fase2-${random_id.suffix.hex}"
+  description = "Registry for Phase 2 images"
   is_public   = false
 }
 
 resource "null_resource" "docker_push" {
   triggers = {
-    # Only push if the code changes (or the registry)
-    script_hash = filemd5("${path.root}/../download_and_infer.py")
+    script_hash = filemd5("${path.root}/../unified_service.py")
     docker_hash = filemd5("${path.root}/../Dockerfile")
-    # force_push  = timestamp() # Only enable if push fails
+    image_tag   = var.container_image
   }
 
   provisioner "local-exec" {
     command = <<EOT
-      # Check for SCW_SECRET_KEY in terminal session or .env file
-      $secret = ""
-      
-      if ($env:SCW_SECRET_KEY) {
-          $secret = $env:SCW_SECRET_KEY
-          echo "Using SCW_SECRET_KEY from terminal environment."
-      } elseif (-not $secret -and (Test-Path "${path.root}/../../.env")) {
-          $line = (Get-Content "${path.root}/../../.env" | Select-String "SCW_SECRET_KEY=")
-          if ($line) {
-              $secret = $line.ToString().Split("=", 2)[1].Trim().Trim('"').Trim("'")
-              echo "Using SCW_SECRET_KEY from .env file."
+      $secret = $env:SCW_SECRET_KEY
+      if (-not $secret) {
+          if (Test-Path "${path.root}/../../.env") {
+              $lines = Get-Content "${path.root}/../../.env" | Select-String "SCW_SECRET_KEY="
+              if ($lines) {
+                  $line = $lines[0].ToString()
+                  if ($line.Contains("=")) {
+                      $secret = $line.Split("=", 2)[1].Trim().Trim('"').Trim("'")
+                  }
+              }
           }
       }
-      
-      if (-not $secret) {
-          throw "SCW_SECRET_KEY not found! Please set it in terraform.tfvars, .env, or as an environment variable."
-      }
+      if (-not $secret) { throw "SCW_SECRET_KEY not found!" }
 
-      # Use the exact Scaleway push syntax (PowerShell variant)
-      echo "Logging in to Scaleway Registry..."
-      # DEBUG: Check secret length (not value) to see if it's correct
-      echo "Secret length: $($secret.Length)"
-      
-      # Use simple login first to isolate the issue
       docker login rg.fr-par.scw.cloud -u nologin -p $secret
-      if ($LASTEXITCODE -ne 0) { throw "Docker login failed!" }
-
-      echo "Building image..."
-      docker build -t ${scaleway_registry_namespace.main.endpoint}/sovereign-scanner:latest ${path.root}/..
-      if ($LASTEXITCODE -ne 0) { throw "Docker build failed!" }
-
-      echo "Pushing image..."
-      docker push ${scaleway_registry_namespace.main.endpoint}/sovereign-scanner:latest
-      if ($LASTEXITCODE -ne 0) { throw "Docker push failed!" }
+      docker build -t ${scaleway_registry_namespace.main.endpoint}/fase2-llm:latest ${path.root}/..
+      docker push ${scaleway_registry_namespace.main.endpoint}/fase2-llm:latest
     EOT
     interpreter = ["powershell", "-Command"]
   }
@@ -79,16 +59,16 @@ resource "null_resource" "docker_push" {
 }
 
 resource "scaleway_container" "main" {
-  name           = "sovereign-scanner"
+  name           = "fase2-llm"
   namespace_id   = scaleway_container_namespace.main.id
-  registry_image = "${scaleway_registry_namespace.main.endpoint}/sovereign-scanner:latest"
+  registry_image = "${scaleway_registry_namespace.main.endpoint}/fase2-llm:latest"
+  deploy         = true
   port           = 8080
   privacy        = "public"
-  cpu_limit      = 500
-  memory_limit   = 1024
-  timeout        = 300 # Verhoogd naar 5 minuten voor zware AI modellen
+  cpu_limit      = 2000
+  memory_limit   = 8000 # Increased to 8000MB (8GB) to accommodate LLM, with CPU adjusted for Scaleway limits (max 4x CPU)
+  timeout        = 600
 
-  # Wait for the image to be pushed
   depends_on = [null_resource.docker_push]
 }
 

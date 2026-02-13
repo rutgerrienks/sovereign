@@ -1,0 +1,179 @@
+{
+  "name": "BIO Scan Workflow (Form)",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Sovereign BIO Scanner",
+        "formDescription": "Select a Cloud Provider to start the automated compliance audit.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Cloud Provider",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  { "name": "Scaleway", "value": "scw.cloud" },
+                  { "name": "OVHcloud", "value": "ovh.com" },
+                  { "name": "STACKIT", "value": "stackit.cloud" },
+                  { "name": "Leafcloud", "value": "leaf.cloud" },
+                  { "name": "NEBUL", "value": "nebul.com" },
+                  { "name": "GLBNXT", "value": "glbnxt.com" },
+                  { "name": "Hetzner", "value": "hetzner.com" },
+                  { "name": "Open Telekom Cloud", "value": "otc.t-systems.com" },
+                  { "name": "Nebius", "value": "nebius.com" }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1809638c-8a1a-4c2a-b67f-9464e8e89f66",
+      "name": "n8n Form Trigger",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 1,
+      "position": [
+        200,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://fase3-backend:8000/empty-db",
+        "options": {}
+      },
+      "id": "2809638c-8a1a-4c2a-b67f-9464e8e89f67",
+      "name": "Empty Database",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        400,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1",
+              "name": "criteria",
+              "value": "[\"B.09 Access Control\", \"B.12 Operational Security\", \"B.14 System Acquisition\"]",
+              "type": "array"
+            },
+            {
+              "id": "c2",
+              "name": "provider_domain",
+              "value": "={{ $json[\"Cloud Provider\"] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3809638c-8a1a-4c2a-b67f-9464e8e89f68",
+      "name": "Setup Audit",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.2,
+      "position": [
+        600,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://fase3-backend:8000/chat",
+        "method": "POST",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message",
+              "value": "=Analyze compliance for criterion {{ $json.item }} for provider domain {{ $('Setup Audit').item.json.provider_domain }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4809638c-8a1a-4c2a-b67f-9464e8e89f69",
+      "name": "Analyze BIO Criterion",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1000,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "criteria",
+        "options": {}
+      },
+      "id": "5809638c-8a1a-4c2a-b67f-9464e8e89f70",
+      "name": "Loop Criteria",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        800,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "n8n Form Trigger": {
+      "main": [
+        [
+          {
+            "node": "Empty Database",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Empty Database": {
+      "main": [
+        [
+          {
+            "node": "Setup Audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Setup Audit": {
+      "main": [
+        [
+          {
+            "node": "Loop Criteria",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Criteria": {
+      "main": [
+        [
+          {
+            "node": "Analyze BIO Criterion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "f7d7d7d7-d7d7-d7d7-d7d7-d7d7d7d7d7d8",
+  "meta": {
+    "templateId": "sovereign-bio-scan-form"
+  },
+  "id": "sovereign-bio-scan-form"
+}
